@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SALGA-HEX — bot WhatsApp de CENTRAL-HEX</title>
+<meta name="description" content="Connecte SALGA-HEX à ton numéro WhatsApp en 30 secondes. Modération, outils et commandes pour ta communauté, sans préfixe.">
+<meta property="og:title" content="SALGA-HEX — bot WhatsApp de CENTRAL-HEX">
+<meta property="og:description" content="Un bot qui répond. Pas un gadget.">
+<meta property="og:image" content="https://i.ibb.co/kgq20rDk/file-00000000913481f499d8b0a65108f448.png">
+<link rel="icon" href="https://i.ibb.co/kgq20rDk/file-00000000913481f499d8b0a65108f448.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0a0a0c;
+    --bg-2:#111114;
+    --bg-3:#17171b;
+    --line:#1f1f24;
+    --lime:#d6ff3d;
+    --blue:#5b8cff;
+    --text:#f2f2f0;
+    --muted:#8d8d97;
+  }
+  *{ margin:0; padding:0; box-sizing:border-box; }
+  body{
+    background:var(--bg); color:var(--text);
+    font-family:'Sora', sans-serif; line-height:1.6;
+  }
+  .mono{ font-family:'JetBrains Mono', monospace; }
+
+  header{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:20px 6vw; border-bottom:1px solid transparent;
+    position:sticky; top:0; z-index:20; background:var(--bg);
+    transition:border-color .25s, box-shadow .25s;
+  }
+  header.scrolled{ border-color:var(--line); box-shadow:0 10px 30px -20px #000; }
+
+  .reveal{ opacity:0; transform:translateY(18px); transition:opacity .6s ease, transform .6s ease; }
+  .reveal.in{ opacity:1; transform:translateY(0); }
+
+  .copy-row{ display:flex; align-items:center; justify-content:center; gap:10px; margin-bottom:6px; }
+  .copy-btn{
+    background:var(--bg-3); border:1px solid var(--line); color:var(--muted);
+    font-size:0.75rem; padding:6px 11px; border-radius:7px; cursor:pointer; font-family:'Sora',sans-serif;
+  }
+  .copy-btn:hover{ color:var(--lime); border-color:var(--lime); }
+
+  .skel{ background:linear-gradient(90deg, var(--bg-2) 25%, #1b1b20 37%, var(--bg-2) 63%); background-size:400% 100%; animation:shimmer 1.4s ease infinite; border-radius:6px; color:transparent !important; }
+  @keyframes shimmer{ 0%{background-position:100% 0} 100%{background-position:0 0} }
+  .logo{ display:flex; align-items:center; gap:11px; font-weight:800; font-size:1.05rem; letter-spacing:0.3px; }
+  .logo img{ width:36px; height:36px; border-radius:9px; object-fit:cover; }
+  .pill{
+    display:flex; align-items:center; gap:8px; font-size:0.8rem; color:var(--muted);
+    border:1px solid var(--line); padding:7px 14px; border-radius:999px;
+  }
+  .pill .d{ width:7px; height:7px; border-radius:50%; background:#f59e0b; }
+  .pill .d.on{ background:var(--lime); }
+
+  .btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:8px;
+    border:none; cursor:pointer; font-family:'Sora',sans-serif; font-weight:700;
+    font-size:0.95rem; padding:16px 28px; border-radius:12px; text-decoration:none;
+    transition:transform .12s ease;
+  }
+  .btn:active{ transform:scale(0.97); }
+  .btn-lime{ background:var(--lime); color:#0a0a0c; }
+  .btn-outline{ background:transparent; color:var(--text); border:1px solid var(--line); }
+  .btn[disabled]{ opacity:0.5; cursor:not-allowed; }
+
+  /* ── hero ── */
+  .hero{ max-width:780px; margin:0 auto; padding:7vh 6vw 4vh; text-align:center; }
+  .eyebrow{ color:var(--blue); font-family:'JetBrains Mono',monospace; font-size:0.85rem; margin-bottom:18px; }
+  .hero h1{ font-size:clamp(2.5rem,7vw,4rem); font-weight:800; line-height:1.04; letter-spacing:-1px; }
+  .hero h1 .l2{ color:var(--muted); }
+  .hero p{ color:var(--muted); font-size:1.06rem; max-width:48ch; margin:20px auto 0; }
+
+  /* ── carte "profil" du bot ── */
+  .profile{
+    display:flex; align-items:center; gap:16px; max-width:420px; margin:36px auto 0;
+    background:var(--bg-2); border:1px solid var(--line); border-radius:16px; padding:18px 20px; text-align:left;
+  }
+  .profile img{ width:58px; height:58px; border-radius:12px; object-fit:cover; flex-shrink:0; }
+  .profile .name{ font-weight:700; font-size:1rem; }
+  .profile .line{ color:var(--muted); font-size:0.85rem; margin-top:3px; }
+  .profile .status{ margin-left:auto; display:flex; align-items:center; gap:6px; font-size:0.78rem; color:var(--lime); white-space:nowrap; }
+  .profile .status .d{ width:7px; height:7px; border-radius:50%; background:currentColor; }
+
+  /* ── stats réelles ── */
+  .stats{ display:grid; grid-template-columns:repeat(4,1fr); gap:12px; max-width:720px; margin:34px auto 0; }
+  .stat{ background:var(--bg-2); border:1px solid var(--line); border-radius:12px; padding:18px 8px; text-align:center; }
+  .stat strong{ display:block; font-family:'JetBrains Mono',monospace; font-size:1.4rem; color:var(--lime); }
+  .stat span{ color:var(--muted); font-size:0.72rem; }
+
+  /* ── carte de connexion ── */
+  .connect{
+    max-width:420px; margin:40px auto 0; background:var(--bg-2);
+    border:1px solid var(--line); border-radius:18px; padding:26px; text-align:left;
+  }
+  .tabs{ display:flex; gap:8px; background:var(--bg); padding:5px; border-radius:11px; margin-bottom:20px; }
+  .tab{ flex:1; text-align:center; padding:10px; border-radius:8px; font-size:0.85rem; font-weight:600; color:var(--muted); cursor:pointer; }
+  .tab.active{ background:var(--lime); color:#0a0a0c; }
+
+  .connect label{ display:block; font-size:0.82rem; color:var(--muted); margin-bottom:10px; }
+  .connect input{
+    width:100%; background:var(--bg); border:1px solid var(--line); border-radius:10px;
+    padding:14px 15px; color:var(--text); font-family:'JetBrains Mono',monospace; font-size:0.98rem;
+    margin-bottom:14px;
+  }
+  .connect input:focus{ outline:none; border-color:var(--lime); }
+  .connect .btn{ width:100%; }
+  .out{ margin-top:16px; border-radius:10px; padding:16px; font-size:0.9rem; display:none; }
+  .out.show{ display:block; }
+  .out.ok{ background:rgba(214,255,61,0.08); border:1px solid rgba(214,255,61,0.35); }
+  .out.ko{ background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.35); color:#fca5a5; }
+  .code{ font-family:'JetBrains Mono',monospace; font-size:1.7rem; font-weight:600; letter-spacing:3px; color:var(--lime); text-align:center; margin-bottom:6px; }
+  .out .hint{ color:var(--muted); font-size:0.8rem; text-align:center; }
+  .qr-box{ text-align:center; }
+  .qr-box img{ width:220px; height:220px; border-radius:10px; margin:0 auto 10px; display:block; background:#fff; padding:8px; }
+
+  section{ max-width:900px; margin:0 auto; padding:6vh 6vw; }
+  .section-tag{ color:var(--blue); font-family:'JetBrains Mono',monospace; font-size:0.85rem; margin-bottom:10px; }
+  h2{ font-size:1.7rem; font-weight:700; margin-bottom:34px; }
+
+  .term{ background:var(--bg-2); border:1px solid var(--line); border-radius:14px; overflow:hidden; }
+  .term-bar{ display:flex; gap:7px; padding:14px 18px; border-bottom:1px solid var(--line); }
+  .term-bar span{ width:11px; height:11px; border-radius:50%; background:#3a3a42; }
+  .term-body{ padding:22px 24px; font-family:'JetBrains Mono',monospace; font-size:0.9rem; }
+  .term-line{ display:flex; gap:14px; padding:7px 0; color:var(--text); }
+  .term-line .n{ color:#4a4a54; min-width:18px; text-align:right; }
+  .term-line .cmd{ color:var(--lime); }
+  .term-line .cm{ color:var(--muted); }
+
+  .feature{ display:flex; gap:22px; padding:26px 14px; border-top:1px solid var(--line); border-radius:10px; transition:background .2s; }
+  .feature:hover{ background:var(--bg-2); }
+  .feature:last-child{ border-bottom:1px solid var(--line); }
+  .feature .num{ font-family:'JetBrains Mono',monospace; color:var(--blue); font-weight:600; min-width:36px; }
+  .feature h3{ font-size:1.05rem; margin-bottom:6px; }
+  .feature p{ color:var(--muted); font-size:0.92rem; max-width:56ch; }
+
+  .steps{ display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+  .step{ background:var(--bg-2); border:1px solid var(--line); border-radius:14px; padding:22px; transition:transform .18s, border-color .18s; }
+  .step:hover{ transform:translateY(-4px); border-color:var(--blue); }
+  .step .n{ font-family:'JetBrains Mono',monospace; color:var(--lime); font-size:1.3rem; font-weight:700; }
+  .step h4{ margin:10px 0 6px; font-size:0.98rem; }
+  .step p{ color:var(--muted); font-size:0.87rem; }
+
+  .faq-item{ border-top:1px solid var(--line); padding:20px 0; }
+  .faq-item:last-child{ border-bottom:1px solid var(--line); }
+  .faq-item .q{ font-weight:700; font-size:0.97rem; margin-bottom:8px; }
+  .faq-item .q::before{ content:'Q — '; color:var(--blue); font-family:'JetBrains Mono',monospace; }
+  .faq-item .a{ color:var(--muted); font-size:0.9rem; }
+  .faq-item .a::before{ content:'R — '; color:var(--lime); font-family:'JetBrains Mono',monospace; }
+
+  .channel{
+    display:flex; align-items:center; justify-content:space-between; gap:20px; flex-wrap:wrap;
+    background:var(--bg-2); border:1px solid var(--line); border-radius:16px; padding:28px 30px;
+  }
+  .channel h3{ font-size:1.1rem; }
+  .channel p{ color:var(--muted); font-size:0.9rem; margin-top:4px; }
+
+  footer{ text-align:center; padding:34px 6vw; color:var(--muted); font-size:0.82rem; border-top:1px solid var(--line); }
+
+  @media (max-width:640px){
+    .stats{ grid-template-columns:repeat(2,1fr); }
+    .steps{ grid-template-columns:1fr; }
+    .channel{ flex-direction:column; align-items:flex-start; }
+    .channel .btn{ width:100%; }
+    .profile{ flex-wrap:wrap; }
+    .profile .status{ margin-left:0; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <img src="https://i.ibb.co/kgq20rDk/file-00000000913481f499d8b0a65108f448.png" alt="SALGA-HEX">
+    SALGA-HEX
+  </div>
+  <div class="pill"><span class="d" id="dot"></span><span id="statusTxt">vérification…</span></div>
+</header>
+
+<div class="hero">
+  <div class="eyebrow mono">// bot whatsapp de central-hex</div>
+  <h1>Un bot qui répond.<br><span class="l2">Pas un gadget.</span></h1>
+  <p>Modération, outils et commandes pour ta communauté — sans préfixe à retenir. Tape un mot, SALGA-HEX répond.</p>
+
+  <div class="profile">
+    <img src="https://i.ibb.co/kgq20rDk/file-00000000913481f499d8b0a65108f448.png" alt="">
+    <div>
+      <div class="name">SALGA-HEX</div>
+      <div class="line mono">bot officiel · CENTRAL-HEX</div>
+    </div>
+    <div class="status"><span class="d"></span><span id="profileStatus">—</span></div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><strong class="skel" id="statOnline">00</strong><span>en ligne</span></div>
+    <div class="stat"><strong class="skel" id="statTotal">00</strong><span>sessions</span></div>
+    <div class="stat"><strong class="skel" id="statCmds">00</strong><span>commandes</span></div>
+    <div class="stat"><strong class="skel" id="statMsgs">00</strong><span>messages traités</span></div>
+  </div>
+
+  <div class="connect">
+    <div class="tabs">
+      <div class="tab active" data-tab="pair">Code pair</div>
+      <div class="tab" data-tab="qr">QR code</div>
+    </div>
+
+    <div id="paneCode">
+      <label for="num">Ton numéro WhatsApp (indicatif inclus, sans +)</label>
+      <input type="text" id="num" class="mono" placeholder="224621963059" inputmode="numeric">
+      <button class="btn btn-lime" id="go">Générer mon code</button>
+    </div>
+
+    <div id="paneQR" style="display:none">
+      <div class="qr-box">
+        <button class="btn btn-lime" id="goQR" style="width:100%">Afficher le QR code</button>
+      </div>
+    </div>
+
+    <div class="out" id="out"></div>
+  </div>
+</div>
+
+<section class="reveal">
+  <div class="section-tag mono">// commandes</div>
+  <h2>Un aperçu du menu</h2>
+  <div class="term">
+    <div class="term-bar"><span></span><span></span><span></span></div>
+    <div class="term-body">
+      <div class="term-line"><span class="n">1</span><span class="cmd">menu</span><span class="cm">// affiche toutes les commandes</span></div>
+      <div class="term-line"><span class="n">2</span><span class="cmd">tagall</span><span class="cm">// mentionne le groupe en un message</span></div>
+      <div class="term-line"><span class="n">3</span><span class="cmd">antilink</span><span class="cm">// bloque les liens postés</span></div>
+      <div class="term-line"><span class="n">4</span><span class="cmd">sticker</span><span class="cm">// crée un sticker depuis un média</span></div>
+      <div class="term-line"><span class="n">5</span><span class="cmd">song</span><span class="cm">// télécharge une musique</span></div>
+      <div class="term-line"><span class="n">6</span><span class="cmd">owner</span><span class="cm">// contact de l'équipe</span></div>
+      <div class="term-line"><span class="n">7</span><span class="cmd">…</span><span class="cm">// et bien d'autres</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="reveal">
+  <div class="section-tag mono">// comment ça marche</div>
+  <h2>3 étapes, zéro installation</h2>
+  <div class="steps">
+    <div class="step"><div class="n">01</div><h4>Choisis ta méthode</h4><p>Code à copier dans WhatsApp, ou QR code à scanner.</p></div>
+    <div class="step"><div class="n">02</div><h4>Lie ton numéro</h4><p>WhatsApp → Appareils connectés → Lier un appareil.</p></div>
+    <div class="step"><div class="n">03</div><h4>C'est actif</h4><p>Tape <span class="mono">menu</span> dans n'importe quelle discussion.</p></div>
+  </div>
+</section>
+
+<section class="reveal">
+  <div class="section-tag mono">// pourquoi SALGA-HEX</div>
+  <h2>Pensé pour une vraie communauté</h2>
+  <div class="feature">
+    <div class="num mono">01</div>
+    <div><h3>Zéro préfixe</h3><p>On tape le mot, le bot répond. Personne n'a besoin de retenir un symbole.</p></div>
+  </div>
+  <div class="feature">
+    <div class="num mono">02</div>
+    <div><h3>Modération réelle</h3><p>Antilink, antidelete, gestion des membres : le groupe reste sain sans surveillance manuelle.</p></div>
+  </div>
+  <div class="feature">
+    <div class="num mono">03</div>
+    <div><h3>Aucun service tiers imposé</h3><p>Pas de portail externe ni d'abonnement caché. Le bot appartient à CENTRAL-HEX.</p></div>
+  </div>
+</section>
+
+<section class="reveal">
+  <div class="section-tag mono">// questions fréquentes</div>
+  <h2>FAQ</h2>
+  <div class="faq-item"><div class="q">Mon numéro est-il en sécurité ?</div><div class="a">Oui — il sert uniquement à lier l'appareil. Tu peux te déconnecter à tout moment depuis WhatsApp.</div></div>
+  <div class="faq-item"><div class="q">Le bot a-t-il un préfixe ?</div><div class="a">Non. Les commandes se tapent directement, sans symbole devant.</div></div>
+  <div class="faq-item"><div class="q">Que se passe-t-il si je me déconnecte ?</div><div class="a">Tu peux revenir ici et relancer la connexion à tout moment, avec le même numéro.</div></div>
+</section>
+
+<section id="chaine" class="reveal">
+  <div class="channel">
+    <div>
+      <h3>📶 CENTRAL-HEX sur WhatsApp</h3>
+      <p>Actus et nouveautés de la communauté.</p>
+    </div>
+    <a class="btn btn-outline" href="https://whatsapp.com/channel/0029VbDCmVWISTkNEy1D3p3H" target="_blank" rel="noopener">Suivre la chaîne</a>
+  </div>
+</section>
+
+<footer>SALGA-HEX — © CENTRAL-HEX</footer>
+
+<script>
+  // ombre de l'en-tête au défilement
+  const headerEl = document.querySelector('header');
+  window.addEventListener('scroll', () => headerEl.classList.toggle('scrolled', window.scrollY > 10));
+
+  // apparition progressive des sections
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+  }, { threshold: 0.12 });
+  document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+
+  const dot = document.getElementById('dot');
+  const statusTxt = document.getElementById('statusTxt');
+  const profileStatus = document.getElementById('profileStatus');
+
+  async function refreshStats(){
+    try{
+      const r = await fetch('/api/stats');
+      const d = await r.json();
+      for (const [id, val] of [['statOnline', d.online], ['statTotal', d.total], ['statCmds', d.commands], ['statMsgs', d.messages]]) {
+        const el = document.getElementById(id);
+        el.textContent = val ?? '—';
+        el.classList.remove('skel');
+      }
+      const connected = (d.online ?? 0) > 0;
+      dot.classList.toggle('on', connected);
+      statusTxt.textContent = connected ? `${d.online} bot(s) en ligne` : 'en attente';
+      profileStatus.textContent = connected ? 'en ligne' : 'hors ligne';
+    }catch{ statusTxt.textContent = 'statut indisponible'; }
+  }
+  refreshStats(); setInterval(refreshStats, 8000);
+
+  // ── onglets Code pair / QR ──
+  const tabs = document.querySelectorAll('.tab');
+  const paneCode = document.getElementById('paneCode');
+  const paneQR = document.getElementById('paneQR');
+  const out = document.getElementById('out');
+
+  tabs.forEach(t => t.addEventListener('click', () => {
+    tabs.forEach(x => x.classList.remove('active'));
+    t.classList.add('active');
+    const isPair = t.dataset.tab === 'pair';
+    paneCode.style.display = isPair ? 'block' : 'none';
+    paneQR.style.display = isPair ? 'none' : 'block';
+    out.className = 'out';
+  }));
+
+  // ── Code pair ──
+  const goBtn = document.getElementById('go');
+  const input = document.getElementById('num');
+  let pairPoll = null;
+
+  goBtn.addEventListener('click', async () => {
+    const number = input.value.replace(/[^0-9]/g,'');
+    clearInterval(pairPoll);
+    out.className = 'out';
+    if(!number){ out.className='out show ko'; out.textContent='Entre ton numéro avant de générer un code.'; return; }
+
+    goBtn.disabled = true; goBtn.textContent = 'Génération…';
+    try{
+      const r = await fetch('/api/pair', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({number}) });
+      const d = await r.json();
+      if(!r.ok){ out.className='out show ko'; out.textContent = d.error || 'Une erreur est survenue.'; }
+      else{
+        out.className='out show ok';
+        out.innerHTML = `<div class="code" id="pairCode">${d.code}</div>
+          <div class="copy-row"><button class="copy-btn" id="copyCode">📋 Copier le code</button></div>
+          <div class="hint">WhatsApp → Appareils connectés → Lier avec un numéro de téléphone</div>`;
+        document.getElementById('copyCode').addEventListener('click', () => {
+          navigator.clipboard.writeText(d.code.replace(/-/g,'')).then(() => {
+            const b = document.getElementById('copyCode'); b.textContent='✅ Copié';
+            setTimeout(() => b.textContent='📋 Copier le code', 1800);
+          });
+        });
+        pairPoll = setInterval(async () => {
+          try{
+            const s = await (await fetch('/api/pair/status?number=' + number)).json();
+            if(s.connected){
+              clearInterval(pairPoll);
+              out.innerHTML = `<div class="code">✅ Connecté !</div><div class="hint">SALGA-HEX est actif sur ce numéro.</div>`;
+              refreshStats();
+            }
+          }catch{}
+        }, 3000);
+      }
+    }catch{ out.className='out show ko'; out.textContent='Impossible de contacter le serveur.'; }
+    finally{ goBtn.disabled=false; goBtn.textContent='Générer mon code'; }
+  });
+
+  // ── QR code ──
+  const qrBtn = document.getElementById('goQR');
+  let qrPoll = null;
+
+  qrBtn.addEventListener('click', async () => {
+    clearInterval(qrPoll);
+    out.className = 'out';
+    qrBtn.disabled = true; qrBtn.textContent = 'Préparation…';
+    try{
+      const r = await fetch('/api/qr', { method:'POST' });
+      const d = await r.json();
+      if(!r.ok){ out.className='out show ko'; out.textContent = d.error || 'Une erreur est survenue.'; qrBtn.disabled=false; qrBtn.textContent='Afficher le QR code'; return; }
+
+      qrPoll = setInterval(async () => {
+        try{
+          const s = await (await fetch('/api/qr/' + d.id)).json();
+          if(s.status === 'qr'){
+            out.className='out show ok';
+            out.innerHTML = `<div class="qr-box"><img src="${s.qr}" alt="QR code"><div class="hint">Scanne avec WhatsApp → Appareils connectés → Lier un appareil</div></div>`;
+          } else if(s.status === 'connected'){
+            clearInterval(qrPoll);
+            out.className='out show ok';
+            out.innerHTML = `<div class="code">✅ Connecté !</div><div class="hint">SALGA-HEX est actif sur ce numéro.</div>`;
+            qrBtn.disabled=false; qrBtn.textContent='Afficher le QR code';
+            refreshStats();
+          } else if(s.status === 'expired'){
+            clearInterval(qrPoll);
+            out.className='out show ko'; out.textContent='QR code expiré, réessaie.';
+            qrBtn.disabled=false; qrBtn.textContent='Afficher le QR code';
+          }
+        }catch{}
+      }, 2500);
+    }catch{
+      out.className='out show ko'; out.textContent='Impossible de contacter le serveur.';
+      qrBtn.disabled=false; qrBtn.textContent='Afficher le QR code';
+    }
+  });
+</script>
+
+</body>
+</html>
