@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin — SALGA-HEX</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0a0a0c; --bg-2:#111114; --bg-3:#17171b; --line:#232328;
+    --lime:#d6ff3d; --blue:#5b8cff; --red:#ef4444;
+    --text:#f2f2f0; --muted:#8d8d97;
+  }
+  *{ margin:0; padding:0; box-sizing:border-box; }
+  body{ background:var(--bg); color:var(--text); font-family:'Sora',sans-serif; }
+  .mono{ font-family:'JetBrains Mono',monospace; }
+  button{ font-family:'Sora',sans-serif; cursor:pointer; border:none; }
+
+  /* ───────── écran de connexion ───────── */
+  #login{
+    min-height:100vh; display:flex; align-items:center; justify-content:center; padding:20px;
+  }
+  .login-card{
+    width:100%; max-width:360px; background:var(--bg-2); border:1px solid var(--line);
+    border-radius:18px; padding:34px 30px; text-align:center;
+  }
+  .login-card img{ width:54px; height:54px; border-radius:12px; margin-bottom:16px; }
+  .login-card h1{ font-size:1.25rem; margin-bottom:6px; }
+  .login-card p{ color:var(--muted); font-size:0.85rem; margin-bottom:24px; }
+  .login-card input{
+    width:100%; background:var(--bg); border:1px solid var(--line); border-radius:10px;
+    padding:14px 15px; color:var(--text); font-family:'JetBrains Mono',monospace; margin-bottom:14px;
+  }
+  .login-card input:focus{ outline:none; border-color:var(--lime); }
+  .pwd-row{ position:relative; }
+  .pwd-row input{ padding-right:46px; }
+  .pwd-eye{
+    position:absolute; right:12px; top:50%; transform:translateY(-50%);
+    background:none; border:none; color:var(--muted); font-size:0.95rem; cursor:pointer;
+  }
+  .btn{ padding:14px 20px; border-radius:10px; font-weight:700; font-size:0.92rem; }
+  .btn-lime{ background:var(--lime); color:#0a0a0c; width:100%; }
+  .err{ color:#fca5a5; font-size:0.85rem; margin-top:12px; display:none; }
+  .err.show{ display:block; }
+
+  /* ───────── tableau de bord ───────── */
+  #dash{ display:none; min-height:100vh; }
+  header{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:18px 5vw; border-bottom:1px solid var(--line); position:sticky; top:0;
+    background:rgba(10,10,12,0.9); backdrop-filter:blur(10px); z-index:5;
+  }
+  .brand{ display:flex; align-items:center; gap:10px; font-weight:800; }
+  .brand img{ width:30px; height:30px; border-radius:8px; }
+  .brand span.tag{ color:var(--muted); font-weight:500; font-size:0.8rem; margin-left:6px; }
+  #logout{ background:transparent; color:var(--muted); border:1px solid var(--line); padding:9px 16px; border-radius:9px; font-size:0.85rem; }
+  #logout:hover{ color:var(--text); border-color:var(--red); }
+
+  main{ max-width:1100px; margin:0 auto; padding:4vh 5vw 8vh; }
+  .grid-stats{ display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:12px; margin-bottom:40px; }
+  .stat{ background:var(--bg-2); border:1px solid var(--line); border-radius:12px; padding:18px; }
+  .stat strong{ display:block; font-family:'JetBrains Mono',monospace; font-size:1.5rem; color:var(--lime); }
+  .stat span{ color:var(--muted); font-size:0.75rem; }
+
+  .panel{ background:var(--bg-2); border:1px solid var(--line); border-radius:16px; padding:24px; margin-bottom:28px; }
+  .panel h2{ font-size:1.05rem; margin-bottom:18px; display:flex; align-items:center; justify-content:space-between; }
+  .panel h2 .mini{ font-size:0.78rem; color:var(--muted); font-weight:400; }
+  .panel-toolbar{ display:flex; gap:10px; margin-bottom:16px; flex-wrap:wrap; }
+  .panel-toolbar input{
+    flex:1; min-width:160px; background:var(--bg-3); border:1px solid var(--line); border-radius:9px;
+    padding:10px 13px; color:var(--text); font-family:'JetBrains Mono',monospace; font-size:0.85rem;
+  }
+  .panel-toolbar input:focus{ outline:none; border-color:var(--lime); }
+  .refresh-btn{ background:var(--bg-3); border:1px solid var(--line); color:var(--text); border-radius:9px; padding:10px 14px; font-size:0.85rem; }
+  .refresh-btn:hover{ border-color:var(--blue); color:var(--blue); }
+  .refresh-btn.spin{ animation:spin .7s linear; }
+  @keyframes spin{ to{ transform:rotate(360deg); } }
+  .copy-id{ background:none; border:none; color:var(--muted); cursor:pointer; font-size:0.85rem; margin-left:6px; }
+  .copy-id:hover{ color:var(--lime); }
+  .last-sync{ color:var(--muted); font-size:0.75rem; text-align:right; margin-top:10px; }
+
+  table{ width:100%; border-collapse:collapse; font-size:0.87rem; }
+  th{ text-align:left; color:var(--muted); font-weight:600; font-size:0.75rem; text-transform:uppercase; letter-spacing:0.04em; padding:10px 8px; border-bottom:1px solid var(--line); }
+  td{ padding:12px 8px; border-bottom:1px solid var(--line); vertical-align:middle; }
+  tr:last-child td{ border-bottom:none; }
+  .badge{ display:inline-flex; align-items:center; gap:6px; font-size:0.78rem; padding:4px 10px; border-radius:999px; background:var(--bg-3); }
+  .badge .d{ width:6px; height:6px; border-radius:50%; background:var(--muted); }
+  .badge.open .d{ background:var(--lime); } .badge.open{ color:var(--lime); }
+  .badge.closed .d{ background:#f59e0b; } .badge.closed{ color:#f59e0b; }
+  .row-actions{ display:flex; gap:6px; flex-wrap:wrap; }
+  .mini-btn{ background:var(--bg-3); color:var(--text); border:1px solid var(--line); padding:6px 10px; border-radius:7px; font-size:0.76rem; }
+  .mini-btn:hover{ border-color:var(--blue); color:var(--blue); }
+  .mini-btn.danger:hover{ border-color:var(--red); color:var(--red); }
+  .empty{ color:var(--muted); font-size:0.88rem; padding:20px 0; text-align:center; }
+
+  textarea{
+    width:100%; min-height:100px; background:var(--bg-3); border:1px solid var(--line); border-radius:10px;
+    padding:14px; color:var(--text); font-family:'Sora',sans-serif; font-size:0.9rem; resize:vertical; margin-bottom:12px;
+  }
+  textarea:focus{ outline:none; border-color:var(--lime); }
+  .send-row{ display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+  .hint{ color:var(--muted); font-size:0.8rem; }
+
+  .logs{ max-height:280px; overflow-y:auto; font-family:'JetBrains Mono',monospace; font-size:0.8rem; }
+  .log-line{ padding:8px 0; border-bottom:1px dashed var(--line); color:var(--muted); }
+  .log-line:last-child{ border-bottom:none; }
+  .toast{
+    position:fixed; bottom:24px; left:50%; transform:translateX(-50%) translateY(20px);
+    background:var(--bg-3); border:1px solid var(--line); padding:12px 20px; border-radius:10px;
+    font-size:0.85rem; opacity:0; pointer-events:none; transition:all .25s; z-index:50;
+  }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+
+  @media (max-width:700px){ table, thead, tbody, th, td, tr{ display:block; } thead{ display:none; }
+    tr{ border-bottom:1px solid var(--line); padding:10px 0; }
+    td{ border:none; padding:4px 0; display:flex; justify-content:space-between; gap:10px; }
+    td::before{ content:attr(data-label); color:var(--muted); font-size:0.75rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ───────── écran de connexion ───────── -->
+<div id="login">
+  <div class="login-card">
+    <img src="https://i.ibb.co/kgq20rDk/file-00000000913481f499d8b0a65108f448.png" alt="">
+    <h1>Panneau SALGA-HEX</h1>
+    <p>Accès réservé à l'équipe CENTRAL-HEX.</p>
+    <div class="pwd-row">
+      <input type="password" id="pwd" class="mono" placeholder="Mot de passe">
+      <button class="pwd-eye" id="pwdEye" type="button">👁️</button>
+    </div>
+    <button class="btn btn-lime" id="loginBtn">Entrer</button>
+    <div class="err" id="loginErr"></div>
+  </div>
+</div>
+
+<!-- ───────── tableau de bord ───────── -->
+<div id="dash">
+  <header>
+    <div class="brand"><img src="https://i.ibb.co/kgq20rDk/file-00000000913481f499d8b0a65108f448.png" alt="">SALGA-HEX<span class="tag">admin</span></div>
+    <button id="logout">Déconnexion</button>
+  </header>
+
+  <main>
+    <div class="grid-stats">
+      <div class="stat"><strong id="sOnline">—</strong><span>sessions en ligne</span></div>
+      <div class="stat"><strong id="sTotal">—</strong><span>/ <span id="sCap">—</span> capacité</span></div>
+      <div class="stat"><strong id="sCmds">—</strong><span>commandes chargées</span></div>
+      <div class="stat"><strong id="sMsgs">—</strong><span>messages traités</span></div>
+      <div class="stat"><strong id="sUptime">—</strong><span>uptime serveur</span></div>
+      <div class="stat"><strong id="sMem">—</strong><span>mémoire utilisée</span></div>
+    </div>
+
+    <div class="panel">
+      <h2>Sessions connectées <span class="mini" id="sessCount"></span></h2>
+      <div class="panel-toolbar">
+        <input type="text" id="sessSearch" class="mono" placeholder="Filtrer par numéro ou nom…">
+        <button class="refresh-btn" id="refreshBtn">🔄 Rafraîchir</button>
+      </div>
+      <table>
+        <thead><tr><th>Numéro / ID</th><th>Nom</th><th>Statut</th><th>Depuis</th><th>Reconnexions</th><th>Actions</th></tr></thead>
+        <tbody id="sessBody"><tr><td colspan="6" class="empty">Chargement…</td></tr></tbody>
+      </table>
+      <div class="last-sync" id="lastSync"></div>
+    </div>
+
+    <div class="panel">
+      <h2>Annonce diffusée</h2>
+      <textarea id="broadcastText" placeholder="Message envoyé à toutes les sessions connectées…"></textarea>
+      <div class="send-row">
+        <span class="hint">Envoyé à chaque numéro connecté, avec un court délai entre chacun.</span>
+        <button class="btn btn-lime" id="sendBroadcast">Envoyer</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Journal <button class="mini-btn danger" id="clearLogs">Vider</button></h2>
+      <div class="logs" id="logsBox"></div>
+    </div>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const TOKEN_KEY = 'salgahex_admin_token';
+  let token = sessionStorage.getItem(TOKEN_KEY) || '';
+
+  const loginEl = document.getElementById('login');
+  const dashEl = document.getElementById('dash');
+  const toast = document.getElementById('toast');
+
+  function showToast(msg){
+    toast.textContent = msg; toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 2600);
+  }
+
+  async function api(path, opts = {}){
+    const r = await fetch(path, {
+      ...opts,
+      headers:{ 'Content-Type':'application/json', 'x-admin-token':token, ...(opts.headers||{}) }
+    });
+    const d = await r.json().catch(() => ({}));
+    if(!r.ok) throw new Error(d.error || 'Erreur serveur.');
+    return d;
+  }
+
+  function enterDash(){ loginEl.style.display='none'; dashEl.style.display='block'; loadOverview(); }
+
+  document.getElementById('loginBtn').addEventListener('click', async () => {
+    const pwd = document.getElementById('pwd').value;
+    const errEl = document.getElementById('loginErr');
+    errEl.className = 'err';
+    try{
+      const r = await fetch('/api/admin/login', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({password:pwd}) });
+      const d = await r.json();
+      if(!r.ok) throw new Error(d.error || 'Mot de passe incorrect.');
+      token = d.token;
+      sessionStorage.setItem(TOKEN_KEY, token);
+      enterDash();
+    }catch(e){ errEl.className='err show'; errEl.textContent = e.message; }
+  });
+  document.getElementById('pwd').addEventListener('keydown', e => { if(e.key==='Enter') document.getElementById('loginBtn').click(); });
+  document.getElementById('pwdEye').addEventListener('click', () => {
+    const f = document.getElementById('pwd');
+    const eye = document.getElementById('pwdEye');
+    const show = f.type === 'password';
+    f.type = show ? 'text' : 'password';
+    eye.textContent = show ? '🙈' : '👁️';
+  });
+
+  document.getElementById('logout').addEventListener('click', () => {
+    sessionStorage.removeItem(TOKEN_KEY); token=''; dashEl.style.display='none'; loginEl.style.display='flex';
+  });
+
+  function fmtUptime(s){
+    s = Math.floor(s);
+    const h = Math.floor(s/3600), m = Math.floor((s%3600)/60);
+    return `${h}h ${m}m`;
+  }
+  function fmtMem(bytes){ return (bytes/1024/1024).toFixed(0) + ' Mo'; }
+  function fmtDate(ts){ return ts ? new Date(ts).toLocaleString('fr-FR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' }) : '—'; }
+
+  let lastOverview = null;
+
+  function renderSessions(){
+    if(!lastOverview) return;
+    const d = lastOverview;
+    const q = document.getElementById('sessSearch').value.trim().toLowerCase();
+    const list = q ? d.sessions.filter(s => s.id.toLowerCase().includes(q) || (s.name||'').toLowerCase().includes(q)) : d.sessions;
+
+    document.getElementById('sessCount').textContent = q ? `(${list.length} / ${d.sessions.length})` : `(${d.sessions.length})`;
+    const body = document.getElementById('sessBody');
+    if(!list.length){
+      body.innerHTML = `<tr><td colspan="6" class="empty">${q ? 'Aucun résultat pour ce filtre.' : 'Aucune session pour le moment.'}</td></tr>`;
+      return;
+    }
+    body.innerHTML = list.map(s => {
+      const banned = d.banned.includes(s.id);
+      const statusClass = s.status === 'open' ? 'open' : 'closed';
+      const statusLabel = s.status === 'open' ? 'connecté' : s.status;
+      return `<tr>
+        <td data-label="Numéro">${s.id}${banned ? ' 🚫' : ''}<button class="copy-id" data-copy="${s.id}" title="Copier">📋</button></td>
+        <td data-label="Nom">${s.name || '—'}</td>
+        <td data-label="Statut"><span class="badge ${statusClass}"><span class="d"></span>${statusLabel}</span></td>
+        <td data-label="Depuis">${fmtDate(s.since)}</td>
+        <td data-label="Reconnexions">${s.reconnects ?? 0}</td>
+        <td data-label="Actions"><div class="row-actions">
+          <button class="mini-btn" data-act="restart" data-id="${s.id}">Redémarrer</button>
+          <button class="mini-btn" data-act="logout" data-id="${s.id}">Déconnecter</button>
+          ${banned
+            ? `<button class="mini-btn" data-act="unban" data-id="${s.id}">Débannir</button>`
+            : `<button class="mini-btn danger" data-act="ban" data-id="${s.id}">Bannir</button>`}
+          <button class="mini-btn danger" data-act="delete" data-id="${s.id}">Supprimer</button>
+        </div></td>
+      </tr>`;
+    }).join('');
+  }
+
+  async function loadOverview(){
+    try{
+      const d = await api('/api/admin/overview');
+      lastOverview = d;
+
+      document.getElementById('sOnline').textContent = d.online;
+      document.getElementById('sTotal').textContent = d.sessions.length;
+      document.getElementById('sCap').textContent = d.capacity;
+      document.getElementById('sCmds').textContent = d.totalCommands;
+      document.getElementById('sMsgs').textContent = d.messages ?? 0;
+      document.getElementById('sUptime').textContent = fmtUptime(d.uptime);
+      document.getElementById('sMem').textContent = fmtMem(d.memory.rss);
+
+      renderSessions();
+
+      const logsBox = document.getElementById('logsBox');
+      logsBox.innerHTML = d.logs.length
+        ? d.logs.map(l => `<div class="log-line">${typeof l === 'string' ? l : (l.text || JSON.stringify(l))}</div>`).join('')
+        : '<div class="empty">Aucune entrée dans le journal.</div>';
+
+      document.getElementById('lastSync').textContent = 'Dernière mise à jour : ' + new Date().toLocaleTimeString('fr-FR');
+    }catch(e){ showToast(e.message); }
+  }
+
+  document.getElementById('sessSearch').addEventListener('input', renderSessions);
+
+  document.getElementById('refreshBtn').addEventListener('click', (e) => {
+    e.currentTarget.classList.remove('spin'); void e.currentTarget.offsetWidth; e.currentTarget.classList.add('spin');
+    loadOverview();
+  });
+
+  document.getElementById('sessBody').addEventListener('click', (e) => {
+    const copyBtn = e.target.closest('button[data-copy]');
+    if(!copyBtn) return;
+    navigator.clipboard.writeText(copyBtn.dataset.copy).then(() => showToast(`Numéro ${copyBtn.dataset.copy} copié.`));
+  });
+
+  document.getElementById('sessBody').addEventListener('click', async (e) => {
+    const btn = e.target.closest('button[data-act]');
+    if(!btn) return;
+    const { act, id } = btn.dataset;
+    if((act === 'delete' || act === 'ban') && !confirm(`Confirmer : ${act} sur ${id} ?`)) return;
+    btn.disabled = true;
+    try{
+      await api(`/api/admin/session/${encodeURIComponent(id)}/${act}`, { method:'POST' });
+      showToast(`Action "${act}" appliquée à ${id}.`);
+      loadOverview();
+    }catch(e){ showToast(e.message); btn.disabled = false; }
+  });
+
+  document.getElementById('clearLogs').addEventListener('click', async () => {
+    if(!confirm('Vider tout le journal ?')) return;
+    try{ await api('/api/admin/logs/clear', { method:'POST' }); showToast('Journal vidé.'); loadOverview(); }
+    catch(e){ showToast(e.message); }
+  });
+
+  document.getElementById('sendBroadcast').addEventListener('click', async () => {
+    const text = document.getElementById('broadcastText').value.trim();
+    if(!text){ showToast('Écris un message avant d\'envoyer.'); return; }
+    const btn = document.getElementById('sendBroadcast');
+    btn.disabled = true; btn.textContent = 'Envoi…';
+    try{
+      const d = await api('/api/admin/broadcast', { method:'POST', body: JSON.stringify({text}) });
+      showToast(`Annonce envoyée à ${d.sent} session(s).`);
+      document.getElementById('broadcastText').value = '';
+    }catch(e){ showToast(e.message); }
+    finally{ btn.disabled = false; btn.textContent = 'Envoyer'; }
+  });
+
+  if(token) enterDash();
+  setInterval(() => { if(dashEl.style.display === 'block') loadOverview(); }, 10000);
+</script>
+
+</body>
+</html>
