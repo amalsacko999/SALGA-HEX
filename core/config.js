@@ -9,6 +9,7 @@ module.exports = {
   MENU_IMAGE: 'https://i.ibb.co/kgq20rDk/file-00000000913481f499d8b0a65108f448.png',
   CHANNEL_NAME: '📶 𝗖𝗘𝗡𝗧𝗥𝗔𝗟-𝗛𝗘𝗫 🤖',
   CHANNEL_LINK: 'https://whatsapp.com/channel/0029VbDCmVWISTkNEy1D3p3H',
+  TELEGRAM_BOT_TOKEN: process.env.TELEGRAM_BOT_TOKEN || '',
   OWNER: { name: 'Salgado', number: '224663109041' },
   CREATORS: [
     { name: 'Ibrahima Sory Sacko', number: '224621963059' },
