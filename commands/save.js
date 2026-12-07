@@ -15,7 +15,13 @@ function quotedOrStatus(ctx) {
 
 async function run(ctx) {
   const mm = pickMedia({ m: {}, quoted: quotedOrStatus(ctx) }, ['imageMessage', 'videoMessage', 'audioMessage', 'stickerMessage', 'documentMessage']);
-  if (!mm) return ctx.reply(`💾 *Réponds à un média* (image, vidéo, audio, statut…) avec *${ctx.cmd}*.`);
+  if (!mm) {
+    // "save" explicite -> petit rappel utile.
+    // "humm"/"waouh" -> silence total : ce sont des mots courants dans une conversation,
+    // le bot ne doit réagir QUE quand on répond vraiment à un média avec ces mots.
+    if (ctx.cmd === 'save') return ctx.reply('💾 *Réponds à un média* (image, vidéo, audio, statut…) avec *save*.');
+    return;
+  }
   assertDownloadable(mm.content);
   const buf = await download(mm.content, mm.type);
   const p = { [mm.type]: buf };
@@ -26,8 +32,12 @@ async function run(ctx) {
   if (ctx.isGroup || ctx.from !== ctx.sender) await ctx.reply('💾 Média sauvegardé dans ta discussion privée.');
 }
 
-// "humm" et "waouh" sont maintenant dans vvunlock.js (code de vv de OLD-STUDIO).
-// (un média envoyé normalement, jamais une vue unique — voir la note plus haut).
-for (const name of ['save']) {
-  add({ name, cat: 'editing', desc: 'sauvegarder un média', run });
+// "save" : commande normale, avec réactions ⏳/✅.
+add({ name: 'save', cat: 'editing', desc: 'sauvegarder un média', run });
+
+// "humm" et "waouh" : mêmes noms que dans le menu voulu, même comportement honnête que "save"
+// (un média envoyé normalement, jamais une vue unique). silent:true => aucune réaction du bot
+// (ni ⏳ ni ✅) quand ces mots sont tapés en dehors d'une réponse à un média.
+for (const name of ['humm', 'waouh']) {
+  add({ name, cat: 'editing', desc: 'sauvegarder un média', silent: true, run });
 }
