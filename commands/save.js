@@ -40,7 +40,9 @@ async function run(ctx) {
   // 2) la copie du statut en cache
   // 3) le message cité fourni par WhatsApp (souvent SANS clé pour les vues uniques)
   const sources = [];
+  const why = [];
   const orig = id && ctx.s?.cache?.get(id);
+  why.push(orig?.message ? 'original en cache: oui' : 'original en cache: NON');
   if (orig?.message) sources.push({ key: orig.key, content: unwrap(orig.message) });
   const st = id && ctx.s?.statusCache?.get(id);
   if (st?.message) sources.push({ key: { remoteJid: ctx.from, id, participant: ci.participant, fromMe: false }, content: unwrap(st.message) });
@@ -55,15 +57,21 @@ async function run(ctx) {
 
   await ctx.react('⏳');
   let buffer = null, media = null;
+  let i = 0;
   for (const src of usable) {
+    i++;
     media = src.media;
-    try { buffer = await download(src.media.node, src.media.kind); } catch (_) {}
+    const n = src.media.node;
+    const hasKey = !!n.mediaKey, hasUrl = !!(n.url || n.directPath);
+    why.push(`source${i}: clé=${hasKey ? 'oui' : 'NON'} url=${hasUrl ? 'oui' : 'NON'}`);
+    try { buffer = await download(n, src.media.kind); } catch (e) { why.push(`dl${i}: ${e.message}`); }
     if (!buffer || !buffer.length) {
       const msg = { key: src.key, message: src.content };
       try {
         buffer = await downloadMediaMessage(msg, 'buffer', {}, { reuploadRequest: ctx.sock.updateMediaMessage });
-      } catch (_) {
-        try { buffer = await downloadMediaMessage(msg, 'buffer', {}); } catch (_) {}
+      } catch (e) {
+        why.push(`reup${i}: ${e.message}`);
+        try { buffer = await downloadMediaMessage(msg, 'buffer', {}); } catch (e2) { why.push(`retry${i}: ${e2.message}`); }
       }
     }
     if (buffer && buffer.length) break;
@@ -71,7 +79,8 @@ async function run(ctx) {
 
   if (!buffer || !buffer.length) {
     await ctx.react('❌');
-    return ctx.reply('❌ *Impossible de télécharger ce média (expiré, déjà ouvert, ou reçu avant que le bot soit connecté).*');
+    console.error(`[${ctx.s?.id}] ${ctx.cmd} échec:`, why.join(' | '));
+    return ctx.reply('❌ *Impossible de télécharger ce média.*\n\n🔎 _Détail :_ ' + why.join(' · '));
   }
 
   // Envoi dans le DM de la personne, puis le message de confirmation dans ce même DM
