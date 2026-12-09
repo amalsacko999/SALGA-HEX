@@ -1,43 +1,77 @@
+///© Teddy
+// save / humm / waouh — récupère (envoyé en DM) une photo, vidéo ou vocal (y compris en vue unique)
+// en répondant au message. Code « vv » de Teddy, adapté à SALGA-HEX.
 const { add } = require('../core/registry');
-const { download, unwrap } = require('../lib/util');
-const { pickMedia, quotedContent, assertDownloadable, sendPrivate } = require('../lib/helpers');
+const { unwrap, download } = require('../lib/util');
+const { sendPrivate } = require('../lib/helpers');
+const { downloadMediaMessage } = require('@whiskeysockets/baileys');
 
-// Comme quotedContent(), mais retombe aussi sur le cache des statuts (ctx.s.statusCache)
-// quand WhatsApp n'a pas transmis le média directement dans le message cité —
-// c'est ce qui manquait et qui rendait "save" inopérant sur certains statuts.
-function quotedOrStatus(ctx) {
-  const direct = quotedContent(ctx);
-  if (direct) return direct;
-  const id = ctx.ctxInfo?.stanzaId;
-  const cached = id && ctx.s?.statusCache?.get(id);
-  return cached ? unwrap(cached.message) : null;
+const MAX_BYTES = 64 * 1024 * 1024;
+
+function findMedia(content) {
+  if (!content) return null;
+  if (content.imageMessage) return { kind: 'image', node: content.imageMessage };
+  if (content.videoMessage) return { kind: 'video', node: content.videoMessage };
+  if (content.audioMessage) return { kind: 'audio', node: content.audioMessage };
+  return null;
+}
+
+const num = (v) => (v && typeof v === 'object' && typeof v.toNumber === 'function' ? v.toNumber() : Number(v) || 0);
+
+const DONE_TEXT = '✅ *MÉDIA récupéré avec succès*\n\n_CENTRAL-HEX ne blague jamais_ 😎';
+
+function buildPayload(kind, buffer, node = {}) {
+  if (kind === 'image') return { image: buffer };
+  if (kind === 'video') return { video: buffer, mimetype: 'video/mp4' };
+  return { audio: buffer, mimetype: node.mimetype || 'audio/mpeg', ptt: Boolean(node.ptt) };
 }
 
 async function run(ctx) {
-  const mm = pickMedia({ m: {}, quoted: quotedOrStatus(ctx) }, ['imageMessage', 'videoMessage', 'audioMessage', 'stickerMessage', 'documentMessage']);
-  if (!mm) {
-    // "save" explicite -> petit rappel utile.
-    // "humm"/"waouh" -> silence total : ce sont des mots courants dans une conversation,
-    // le bot ne doit réagir QUE quand on répond vraiment à un média avec ces mots.
-    if (ctx.cmd === 'save') return ctx.reply('💾 *Réponds à un média* (image, vidéo, audio, statut…) avec *save*.');
+  const ci = ctx.ctxInfo || {};
+  // Message cité : celui fourni par WhatsApp, sinon la copie gardée en cache par le bot
+  const id = ci.stanzaId;
+  const cached = id && (ctx.s?.cache?.get(id)?.message || ctx.s?.statusCache?.get(id)?.message);
+  const content = ci.quotedMessage ? unwrap(ci.quotedMessage) : (cached ? unwrap(cached) : null);
+
+  if (!content) {
+    // "save" explicite -> rappel ; "humm"/"waouh" -> silence (mots courants en conversation)
+    if (ctx.cmd === 'save') return ctx.reply('📌 *Usage :* réponds à une photo, vidéo ou vocal (vue unique inclus) avec *save*.');
     return;
   }
-  assertDownloadable(mm.content);
-  const buf = await download(mm.content, mm.type);
-  const p = { [mm.type]: buf };
-  if (mm.type === 'audio') p.mimetype = mm.content.mimetype || 'audio/mp4';
-  if (mm.type === 'document') { p.mimetype = mm.content.mimetype; p.fileName = mm.content.fileName; }
-  if (mm.content.caption) p.caption = mm.content.caption;
-  await sendPrivate(ctx, p);
-  if (ctx.isGroup || ctx.from !== ctx.sender) await ctx.reply('💾 Média sauvegardé dans ta discussion privée.');
+
+  const media = findMedia(content);
+  if (!media) {
+    if (ctx.cmd === 'save') return ctx.reply('❌ *Aucune photo, vidéo ou audio trouvé dans ce message.*');
+    return;
+  }
+  if (num(media.node.fileLength) > MAX_BYTES) return ctx.reply('❌ *Média trop lourd (max 64 Mo).*');
+
+  await ctx.react('⏳');
+  const key = { remoteJid: ctx.from, id, participant: ci.participant, fromMe: false };
+  let buffer = null;
+
+  try { buffer = await download(media.node, media.kind); } catch (_) {}
+  if (!buffer || !buffer.length) {
+    const msg = { key, message: content };
+    try {
+      buffer = await downloadMediaMessage(msg, 'buffer', {}, { reuploadRequest: ctx.sock.updateMediaMessage });
+    } catch (_) {
+      try { buffer = await downloadMediaMessage(msg, 'buffer', {}); } catch (_) {}
+    }
+  }
+
+  if (!buffer || !buffer.length) {
+    await ctx.react('❌');
+    return ctx.reply('❌ *Impossible de télécharger ce média (expiré ou déjà ouvert).*');
+  }
+
+  // Envoi dans le DM de la personne, puis le message de confirmation dans ce même DM
+  await sendPrivate(ctx, buildPayload(media.kind, buffer, media.node));
+  await sendPrivate(ctx, { text: DONE_TEXT });
+  await ctx.react('✅');
 }
 
-// "save" : commande normale, avec réactions ⏳/✅.
-add({ name: 'save', cat: 'editing', desc: 'sauvegarder un média', run });
-
-// "humm" et "waouh" : mêmes noms que dans le menu voulu, même comportement honnête que "save"
-// (un média envoyé normalement, jamais une vue unique). silent:true => aucune réaction du bot
-// (ni ⏳ ni ✅) quand ces mots sont tapés en dehors d'une réponse à un média.
+add({ name: 'save', cat: 'editing', desc: 'récupérer un média (vue unique incluse)', run });
 for (const name of ['humm', 'waouh']) {
-  add({ name, cat: 'editing', desc: 'sauvegarder un média', silent: true, run });
+  add({ name, cat: 'editing', desc: 'récupérer un média (vue unique incluse)', silent: true, run });
 }
